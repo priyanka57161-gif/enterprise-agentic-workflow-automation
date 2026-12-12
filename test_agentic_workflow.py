@@ -1,10 +1,33 @@
-
 import asyncio
+import subprocess
+import sys
+import time
+
+import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
-async def run_tool(tool_name, arguments):
 
+@pytest.fixture(scope="module")
+def mcp_server():
+    process = subprocess.Popen(
+        [sys.executable, "mcp_server.py"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL
+    )
+
+    time.sleep(5)
+
+    if process.poll() is not None:
+        raise RuntimeError("MCP server failed to start")
+
+    yield
+
+    process.terminate()
+    process.wait(timeout=10)
+
+
+async def run_tool(tool_name, arguments):
     async with streamablehttp_client(
         "http://127.0.0.1:8000/mcp"
     ) as (read_stream, write_stream, _):
@@ -14,13 +37,10 @@ async def run_tool(tool_name, arguments):
         ) as session:
 
             await session.initialize()
+            return await session.call_tool(tool_name, arguments)
 
-            return await session.call_tool(
-                tool_name, arguments
-            )
 
-def test_search_records():
-
+def test_search_records(mcp_server):
     result = asyncio.run(
         run_tool("search_records", {"keyword": "employee"})
     )
@@ -28,8 +48,8 @@ def test_search_records():
     assert not result.isError
     assert "Employee onboarding document" in result.content[0].text
 
-def test_calculate_total():
 
+def test_calculate_total(mcp_server):
     result = asyncio.run(
         run_tool(
             "calculate_total",
