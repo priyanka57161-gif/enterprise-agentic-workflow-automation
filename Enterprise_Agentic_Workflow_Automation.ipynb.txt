@@ -1,0 +1,1001 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "source": [
+        "print(\"Enterprise Agentic Workflow Automation System\")\n",
+        "print(\"Project Setup Successful!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "yBt8cNB9_N3j",
+        "outputId": "b9ac361d-1955-4df7-b008-69cc3bd4690a"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Enterprise Agentic Workflow Automation System\n",
+            "Project Setup Successful!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import langgraph\n",
+        "import langchain\n",
+        "print(\"LangGraph installed successfully!\")\n",
+        "print(\"LangChain installed successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "ICiI9l-cAYZ-",
+        "outputId": "0eb6931a-41b6-4088-b0ab-44c6dcbfd208"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "LangGraph installed successfully!\n",
+            "LangChain installed successfully!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from typing import TypedDict\n",
+        "from langgraph.graph import StateGraph, START, END\n",
+        "\n",
+        "class AgentState(TypedDict):\n",
+        "    task: str\n",
+        "    response: str\n",
+        "\n",
+        "def process_task(state: AgentState):\n",
+        "    task = state[\"task\"]\n",
+        "\n",
+        "    return {\n",
+        "        \"response\": f\"Task received and processed: {task}\"\n",
+        "    }\n",
+        "\n",
+        "workflow = StateGraph(AgentState)\n",
+        "\n",
+        "workflow.add_node(\"agent\", process_task)\n",
+        "\n",
+        "workflow.add_edge(START, \"agent\")\n",
+        "workflow.add_edge(\"agent\", END)\n",
+        "\n",
+        "agent = workflow.compile()\n",
+        "\n",
+        "result = agent.invoke({\n",
+        "    \"task\": \"Process an enterprise workflow\",\n",
+        "    \"response\": \"\"\n",
+        "})\n",
+        "\n",
+        "print(result[\"response\"])"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "wd9oSxCKCP_g",
+        "outputId": "0c72cc72-33cd-4558-b2f9-f790ac0d4291"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Task received and processed: Process an enterprise workflow\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from typing import TypedDict\n",
+        "from langgraph.graph import StateGraph, START, END\n",
+        "\n",
+        "class WorkflowState(TypedDict):\n",
+        "    task: str\n",
+        "    category: str\n",
+        "    result: str\n",
+        "\n",
+        "def classify_task(state: WorkflowState):\n",
+        "    task = state[\"task\"].lower()\n",
+        "\n",
+        "    if \"document\" in task:\n",
+        "        category = \"document\"\n",
+        "    elif \"data\" in task:\n",
+        "        category = \"data\"\n",
+        "    else:\n",
+        "        category = \"general\"\n",
+        "\n",
+        "    return {\"category\": category}\n",
+        "\n",
+        "def document_task(state: WorkflowState):\n",
+        "    return {\"result\": \"Document workflow selected\"}\n",
+        "\n",
+        "def data_task(state: WorkflowState):\n",
+        "    return {\"result\": \"Data workflow selected\"}\n",
+        "\n",
+        "def general_task(state: WorkflowState):\n",
+        "    return {\"result\": \"General workflow selected\"}\n",
+        "\n",
+        "def route_task(state: WorkflowState):\n",
+        "    return state[\"category\"]\n",
+        "\n",
+        "graph = StateGraph(WorkflowState)\n",
+        "\n",
+        "graph.add_node(\"classify\", classify_task)\n",
+        "graph.add_node(\"document\", document_task)\n",
+        "graph.add_node(\"data\", data_task)\n",
+        "graph.add_node(\"general\", general_task)\n",
+        "\n",
+        "graph.add_edge(START, \"classify\")\n",
+        "\n",
+        "graph.add_conditional_edges(\n",
+        "    \"classify\",\n",
+        "    route_task,\n",
+        "    {\n",
+        "        \"document\": \"document\",\n",
+        "        \"data\": \"data\",\n",
+        "        \"general\": \"general\"\n",
+        "    }\n",
+        ")\n",
+        "\n",
+        "graph.add_edge(\"document\", END)\n",
+        "graph.add_edge(\"data\", END)\n",
+        "graph.add_edge(\"general\", END)\n",
+        "\n",
+        "workflow = graph.compile()\n",
+        "\n",
+        "result = workflow.invoke({\n",
+        "    \"task\": \"Process enterprise data\",\n",
+        "    \"category\": \"\",\n",
+        "    \"result\": \"\"\n",
+        "})\n",
+        "\n",
+        "print(\"Category:\", result[\"category\"])\n",
+        "print(\"Result:\", result[\"result\"])"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "MitAclKrCcG2",
+        "outputId": "5dc0be77-7954-4f64-b032-8a0abda5995c"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Category: data\n",
+            "Result: Data workflow selected\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "!pip install -q mcp"
+      ],
+      "metadata": {
+        "id": "KH2nDCi9Coro"
+      },
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import mcp\n",
+        "print(\"MCP package installed successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "m8kcIepcCtGt",
+        "outputId": "812e1c29-e77c-45dd-f647-0ae52a4f51be"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "MCP package installed successfully!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "transport=\"stdio\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "Uip9VdVKC3qY",
+        "outputId": "026119c0-39da-48d4-c58d-8cc0804116d6"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Writing mcp_server.py\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import asyncio\n",
+        "import sys\n",
+        "\n",
+        "from mcp import ClientSession, StdioServerParameters\n",
+        "from mcp.client.stdio import stdio_client\n",
+        "\n",
+        "async def test_mcp_server():\n",
+        "\n",
+        "    server_params = StdioServerParameters(\n",
+        "        command=sys.executable,\n",
+        "        args=[\"mcp_server.py\"]\n",
+        "    )\n",
+        "\n",
+        "    async with stdio_client(server_params) as (read, write):\n",
+        "        async with ClientSession(read, write) as session:\n",
+        "\n",
+        "            await session.initialize()\n",
+        "\n",
+        "            tools = await session.list_tools()\n",
+        "\n",
+        "            print(\"Available MCP Tools:\")\n",
+        "            for tool in tools.tools:\n",
+        "                print(\"-\", tool.name)\n",
+        "\n",
+        "            result = await session.call_tool(\n",
+        "                \"search_records\",\n",
+        "                {\"keyword\": \"employee\"}\n",
+        "            )\n",
+        "\n",
+        "            print(\"\\nTool Execution Result:\")\n",
+        "            print(result.content[0].text)\n",
+        "\n",
+        "await test_mcp_server()"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 550
+        },
+        "id": "9ReH7kskC-mR",
+        "outputId": "dcd4d384-f526-4428-abb8-fcfd7d640dad"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "error",
+          "ename": "UnsupportedOperation",
+          "evalue": "fileno",
+          "traceback": [
+            "\u001b[0;31m---------------------------------------------------------------------------\u001b[0m",
+            "\u001b[0;31mUnsupportedOperation\u001b[0m                      Traceback (most recent call last)",
+            "\u001b[0;32m/tmp/ipykernel_2965/3545278799.py\u001b[0m in \u001b[0;36m<cell line: 1>\u001b[0;34m()\u001b[0m\n\u001b[1;32m     31\u001b[0m             \u001b[0mprint\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mresult\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mcontent\u001b[0m\u001b[0;34m[\u001b[0m\u001b[0;36m0\u001b[0m\u001b[0;34m]\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mtext\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m     32\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m---> 33\u001b[0;31m \u001b[0;32mawait\u001b[0m \u001b[0mtest_mcp_server\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m",
+            "\u001b[0;32m/tmp/ipykernel_2965/3545278799.py\u001b[0m in \u001b[0;36mtest_mcp_server\u001b[0;34m()\u001b[0m\n\u001b[1;32m     12\u001b[0m     )\n\u001b[1;32m     13\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m---> 14\u001b[0;31m     \u001b[0;32masync\u001b[0m \u001b[0;32mwith\u001b[0m \u001b[0mstdio_client\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mserver_params\u001b[0m\u001b[0;34m)\u001b[0m \u001b[0;32mas\u001b[0m \u001b[0;34m(\u001b[0m\u001b[0mread\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mwrite\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m     15\u001b[0m         \u001b[0;32masync\u001b[0m \u001b[0;32mwith\u001b[0m \u001b[0mClientSession\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mread\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mwrite\u001b[0m\u001b[0;34m)\u001b[0m \u001b[0;32mas\u001b[0m \u001b[0msession\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m     16\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/lib/python3.13/contextlib.py\u001b[0m in \u001b[0;36m__aenter__\u001b[0;34m(self)\u001b[0m\n\u001b[1;32m    212\u001b[0m         \u001b[0;32mdel\u001b[0m \u001b[0mself\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0margs\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mself\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mkwds\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mself\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfunc\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    213\u001b[0m         \u001b[0;32mtry\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m--> 214\u001b[0;31m             \u001b[0;32mreturn\u001b[0m \u001b[0;32mawait\u001b[0m \u001b[0manext\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mself\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mgen\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m    215\u001b[0m         \u001b[0;32mexcept\u001b[0m \u001b[0mStopAsyncIteration\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    216\u001b[0m             \u001b[0;32mraise\u001b[0m \u001b[0mRuntimeError\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m\"generator didn't yield\"\u001b[0m\u001b[0;34m)\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0;32mNone\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/mcp/client/stdio.py\u001b[0m in \u001b[0;36mstdio_client\u001b[0;34m(server, errlog)\u001b[0m\n\u001b[1;32m    124\u001b[0m     \u001b[0mcommand\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0;32mawait\u001b[0m \u001b[0m_get_executable_command\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mcommand\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    125\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m--> 126\u001b[0;31m     process = await _create_platform_compatible_process(\n\u001b[0m\u001b[1;32m    127\u001b[0m         \u001b[0mcommand\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mcommand\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    128\u001b[0m         \u001b[0margs\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0margs\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/mcp/client/stdio.py\u001b[0m in \u001b[0;36m_create_platform_compatible_process\u001b[0;34m(command, args, env, errlog, cwd)\u001b[0m\n\u001b[1;32m    341\u001b[0m         \u001b[0;32mreturn\u001b[0m \u001b[0;32mawait\u001b[0m \u001b[0mcreate_windows_process\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mcommand\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0margs\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0menv\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0merrlog\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mcwd\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    342\u001b[0m     \u001b[0;32melse\u001b[0m\u001b[0;34m:\u001b[0m  \u001b[0;31m# pragma: lax no cover\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m--> 343\u001b[0;31m         return await anyio.open_process(\n\u001b[0m\u001b[1;32m    344\u001b[0m             \u001b[0;34m[\u001b[0m\u001b[0mcommand\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0;34m*\u001b[0m\u001b[0margs\u001b[0m\u001b[0;34m]\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    345\u001b[0m             \u001b[0menv\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0menv\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/anyio/_core/_subprocesses.py\u001b[0m in \u001b[0;36mopen_process\u001b[0;34m(command, stdin, stdout, stderr, cwd, env, startupinfo, creationflags, start_new_session, pass_fds, user, group, extra_groups, umask)\u001b[0m\n\u001b[1;32m    182\u001b[0m         \u001b[0mkwargs\u001b[0m\u001b[0;34m[\u001b[0m\u001b[0;34m\"umask\"\u001b[0m\u001b[0;34m]\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0mumask\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    183\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m--> 184\u001b[0;31m     return await get_async_backend().open_process(\n\u001b[0m\u001b[1;32m    185\u001b[0m         \u001b[0mcommand\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    186\u001b[0m         \u001b[0mstdin\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mstdin\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/anyio/_backends/_asyncio.py\u001b[0m in \u001b[0;36mopen_process\u001b[0;34m(cls, command, stdin, stdout, stderr, **kwargs)\u001b[0m\n\u001b[1;32m   2899\u001b[0m             )\n\u001b[1;32m   2900\u001b[0m         \u001b[0;32melse\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m-> 2901\u001b[0;31m             transport, protocol = await loop.subprocess_exec(\n\u001b[0m\u001b[1;32m   2902\u001b[0m                 \u001b[0m_ProcessStreamProtocol\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m   2903\u001b[0m                 \u001b[0;34m*\u001b[0m\u001b[0mcommand\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/lib/python3.13/asyncio/base_events.py\u001b[0m in \u001b[0;36msubprocess_exec\u001b[0;34m(self, protocol_factory, program, stdin, stdout, stderr, universal_newlines, shell, bufsize, encoding, errors, text, *args, **kwargs)\u001b[0m\n\u001b[1;32m   1811\u001b[0m             \u001b[0mdebug_log\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0;34mf'execute program {program!r}'\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m   1812\u001b[0m             \u001b[0mself\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0m_log_subprocess\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mdebug_log\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdin\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdout\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstderr\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m-> 1813\u001b[0;31m         transport = await self._make_subprocess_transport(\n\u001b[0m\u001b[1;32m   1814\u001b[0m             \u001b[0mprotocol\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mpopen_args\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0;32mFalse\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdin\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdout\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstderr\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m   1815\u001b[0m             bufsize, **kwargs)\n",
+            "\u001b[0;32m/usr/lib/python3.13/asyncio/unix_events.py\u001b[0m in \u001b[0;36m_make_subprocess_transport\u001b[0;34m(self, protocol, args, shell, stdin, stdout, stderr, bufsize, extra, **kwargs)\u001b[0m\n\u001b[1;32m    212\u001b[0m                                 \"subprocess support is not installed.\")\n\u001b[1;32m    213\u001b[0m             \u001b[0mwaiter\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0mself\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mcreate_future\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m--> 214\u001b[0;31m             transp = _UnixSubprocessTransport(self, protocol, args, shell,\n\u001b[0m\u001b[1;32m    215\u001b[0m                                             \u001b[0mstdin\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdout\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstderr\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mbufsize\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    216\u001b[0m                                             \u001b[0mwaiter\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mwaiter\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mextra\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mextra\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/lib/python3.13/asyncio/base_subprocess.py\u001b[0m in \u001b[0;36m__init__\u001b[0;34m(self, loop, protocol, args, shell, stdin, stdout, stderr, bufsize, waiter, extra, **kwargs)\u001b[0m\n\u001b[1;32m     37\u001b[0m         \u001b[0;31m# Create the child process: set the _proc attribute\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m     38\u001b[0m         \u001b[0;32mtry\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m---> 39\u001b[0;31m             self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,\n\u001b[0m\u001b[1;32m     40\u001b[0m                         stderr=stderr, bufsize=bufsize, **kwargs)\n\u001b[1;32m     41\u001b[0m         \u001b[0;32mexcept\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/lib/python3.13/asyncio/unix_events.py\u001b[0m in \u001b[0;36m_start\u001b[0;34m(self, args, shell, stdin, stdout, stderr, bufsize, **kwargs)\u001b[0m\n\u001b[1;32m    867\u001b[0m             \u001b[0mstdin\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdin_w\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0msocket\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0msocketpair\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    868\u001b[0m         \u001b[0;32mtry\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m--> 869\u001b[0;31m             self._proc = subprocess.Popen(\n\u001b[0m\u001b[1;32m    870\u001b[0m                 \u001b[0margs\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mshell\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mshell\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdin\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mstdin\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstdout\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mstdout\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mstderr\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0mstderr\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    871\u001b[0m                 universal_newlines=False, bufsize=bufsize, **kwargs)\n",
+            "\u001b[0;32m/usr/lib/python3.13/subprocess.py\u001b[0m in \u001b[0;36m__init__\u001b[0;34m(self, args, bufsize, executable, stdin, stdout, stderr, preexec_fn, close_fds, shell, cwd, env, universal_newlines, startupinfo, creationflags, restore_signals, start_new_session, pass_fds, user, group, extra_groups, encoding, errors, text, umask, pipesize, process_group)\u001b[0m\n\u001b[1;32m   1004\u001b[0m         (p2cread, p2cwrite,\n\u001b[1;32m   1005\u001b[0m          \u001b[0mc2pread\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mc2pwrite\u001b[0m\u001b[0;34m,\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m-> 1006\u001b[0;31m          errread, errwrite) = self._get_handles(stdin, stdout, stderr)\n\u001b[0m\u001b[1;32m   1007\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m   1008\u001b[0m         \u001b[0;31m# From here on, raising exceptions may cause file descriptor leakage\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/lib/python3.13/subprocess.py\u001b[0m in \u001b[0;36m_get_handles\u001b[0;34m(self, stdin, stdout, stderr)\u001b[0m\n\u001b[1;32m   1779\u001b[0m                 \u001b[0;32melse\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m   1780\u001b[0m                     \u001b[0;31m# Assuming file-like object\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m-> 1781\u001b[0;31m                     \u001b[0merrwrite\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0mstderr\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfileno\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m   1782\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m   1783\u001b[0m             return (p2cread, p2cwrite,\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/ipykernel/iostream.py\u001b[0m in \u001b[0;36mfileno\u001b[0;34m(self)\u001b[0m\n\u001b[1;32m    309\u001b[0m             \u001b[0;32mreturn\u001b[0m \u001b[0mself\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0m_original_stdstream_copy\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    310\u001b[0m         \u001b[0;32melse\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m--> 311\u001b[0;31m             \u001b[0;32mraise\u001b[0m \u001b[0mio\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mUnsupportedOperation\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m\"fileno\"\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m    312\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m    313\u001b[0m     \u001b[0;32mdef\u001b[0m \u001b[0m_watch_pipe_fd\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mself\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;31mUnsupportedOperation\u001b[0m: fileno"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "%%writefile mcp_server.py\n",
+        "\n",
+        "from mcp.server.fastmcp import FastMCP\n",
+        "\n",
+        "mcp_server = FastMCP(\"Enterprise Workflow Tools\")\n",
+        "\n",
+        "@mcp_server.tool()\n",
+        "def search_records(keyword: str) -> str:\n",
+        "    \"\"\"Search enterprise records using a keyword.\"\"\"\n",
+        "\n",
+        "    records = [\n",
+        "        \"Employee onboarding document\",\n",
+        "        \"Customer payment record\",\n",
+        "        \"Enterprise data report\"\n",
+        "    ]\n",
+        "\n",
+        "    matches = [\n",
+        "        record for record in records\n",
+        "        if keyword.lower() in record.lower()\n",
+        "    ]\n",
+        "\n",
+        "    if matches:\n",
+        "        return str(matches)\n",
+        "\n",
+        "    return \"No matching records found\"\n",
+        "\n",
+        "\n",
+        "@mcp_server.tool()\n",
+        "def calculate_total(amount: float, quantity: int) -> float:\n",
+        "    \"\"\"Calculate the total amount.\"\"\"\n",
+        "\n",
+        "    return amount * quantity\n",
+        "\n",
+        "\n",
+        "if __name__ == \"__main__\":\n",
+        "    mcp_server.run(transport=\"streamable-http\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "BXG6xbqNDtJq",
+        "outputId": "eb2db407-aec0-4508-c2f4-c93eecad3833"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Overwriting mcp_server.py\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import threading\n",
+        "import time\n",
+        "\n",
+        "def start_mcp_server():\n",
+        "    mcp_server.run(transport=\"streamable-http\")\n",
+        "\n",
+        "server_thread = threading.Thread(\n",
+        "    target=start_mcp_server,\n",
+        "    daemon=True\n",
+        ")\n",
+        "\n",
+        "server_thread.start()\n",
+        "\n",
+        "time.sleep(3)\n",
+        "\n",
+        "print(\"MCP HTTP server started!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "d2PcmMgKEIEb",
+        "outputId": "1a37941b-6234-4516-c0c2-69a97cc81677"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "Exception in thread Thread-3 (start_mcp_server):\n",
+            "Traceback (most recent call last):\n",
+            "  File \"/usr/lib/python3.13/threading.py\", line 1044, in _bootstrap_inner\n",
+            "    self.run()\n",
+            "    ~~~~~~~~^^\n",
+            "  File \"/usr/lib/python3.13/threading.py\", line 995, in run\n",
+            "    self._target(*self._args, **self._kwargs)\n",
+            "    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n",
+            "  File \"/tmp/ipykernel_2965/2105711144.py\", line 5, in start_mcp_server\n",
+            "    mcp_server.run(transport=\"streamable-http\")\n",
+            "    ^^^^^^^^^^\n",
+            "NameError: name 'mcp_server' is not defined\n"
+          ]
+        },
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "MCP HTTP server started!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from mcp_server import mcp_server\n",
+        "\n",
+        "print(\"MCP server imported successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 1000
+        },
+        "id": "h4KjkdHhEUk3",
+        "outputId": "d14d4670-1672-43d1-cbce-bb1ef05ba91d"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "error",
+          "ename": "ModuleNotFoundError",
+          "evalue": "No module named 'mcp.server.fastmcp'. This is mcp 2.x, where FastMCP was renamed to MCPServer (from mcp.server.mcpserver import MCPServer) and other APIs changed; see the migration guide at https://py.sdk.modelcontextprotocol.io/v2/migration/#fastmcp-renamed-to-mcpserver or pin 'mcp<2' to keep running v1 code.",
+          "traceback": [
+            "\u001b[0;31m---------------------------------------------------------------------------\u001b[0m",
+            "\u001b[0;31mModuleNotFoundError\u001b[0m                       Traceback (most recent call last)",
+            "\u001b[0;32m/tmp/ipykernel_2965/4076614235.py\u001b[0m in \u001b[0;36m<cell line: 0>\u001b[0;34m()\u001b[0m\n\u001b[0;32m----> 1\u001b[0;31m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp_server\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mmcp_server\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m      2\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      3\u001b[0m \u001b[0mprint\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m\"MCP server imported successfully!\"\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/content/mcp_server.py\u001b[0m in \u001b[0;36m<module>\u001b[0;34m\u001b[0m\n\u001b[1;32m      1\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m----> 2\u001b[0;31m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mFastMCP\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m      3\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      4\u001b[0m \u001b[0mmcp_server\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0mFastMCP\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m\"Enterprise Workflow Tools\"\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      5\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/mcp/server/fastmcp.py\u001b[0m in \u001b[0;36m<module>\u001b[0;34m\u001b[0m\n\u001b[1;32m     14\u001b[0m )\n\u001b[1;32m     15\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m---> 16\u001b[0;31m \u001b[0;32mraise\u001b[0m \u001b[0mModuleNotFoundError\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0m_MESSAGE\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mname\u001b[0m\u001b[0;34m=\u001b[0m\u001b[0m__name__\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m",
+            "\u001b[0;31mModuleNotFoundError\u001b[0m: No module named 'mcp.server.fastmcp'. This is mcp 2.x, where FastMCP was renamed to MCPServer (from mcp.server.mcpserver import MCPServer) and other APIs changed; see the migration guide at https://py.sdk.modelcontextprotocol.io/v2/migration/#fastmcp-renamed-to-mcpserver or pin 'mcp<2' to keep running v1 code.",
+            "",
+            "\u001b[0;31m---------------------------------------------------------------------------\u001b[0;32m\nNOTE: If your import is failing due to a missing package, you can\nmanually install dependencies using either !pip or !apt.\n\nTo view examples of installing some common dependencies, click the\n\"Open Examples\" button below.\n\u001b[0;31m---------------------------------------------------------------------------\u001b[0m\n"
+          ],
+          "errorDetails": {
+            "actions": [
+              {
+                "action": "open_url",
+                "actionText": "Open Examples",
+                "url": "/notebooks/snippets/importing_libraries.ipynb"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "!pip install -q \"mcp<2\""
+      ],
+      "metadata": {
+        "id": "9pNFsHbTEohY"
+      },
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import mcp\n",
+        "print(mcp.__file__)\n",
+        "from mcp.server.fastmcp import FastMCP\n",
+        "print(\"FastMCP imported successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 1000
+        },
+        "id": "Ui1utTqJEywB",
+        "outputId": "1ca95aea-4776-40b1-eda2-afa4edf498b8"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/mcp/__init__.py\n"
+          ]
+        },
+        {
+          "output_type": "error",
+          "ename": "ImportError",
+          "evalue": "cannot import name 'LifespanContextT' from 'mcp.shared.context' (/usr/local/lib/python3.13/dist-packages/mcp/shared/context.py)",
+          "traceback": [
+            "\u001b[0;31m---------------------------------------------------------------------------\u001b[0m",
+            "\u001b[0;31mImportError\u001b[0m                               Traceback (most recent call last)",
+            "\u001b[0;32m/tmp/ipykernel_2965/2883246092.py\u001b[0m in \u001b[0;36m<cell line: 0>\u001b[0;34m()\u001b[0m\n\u001b[1;32m      1\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      2\u001b[0m \u001b[0mprint\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0m__file__\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m----> 3\u001b[0;31m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mFastMCP\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m      4\u001b[0m \u001b[0mprint\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0;34m\"FastMCP imported successfully!\"\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/mcp/server/fastmcp/__init__.py\u001b[0m in \u001b[0;36m<module>\u001b[0;34m\u001b[0m\n\u001b[1;32m      5\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mtypes\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mIcon\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      6\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m----> 7\u001b[0;31m \u001b[0;32mfrom\u001b[0m \u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mContext\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mFastMCP\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m      8\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0;34m.\u001b[0m\u001b[0mutilities\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mtypes\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mAudio\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mImage\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      9\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/mcp/server/fastmcp/server.py\u001b[0m in \u001b[0;36m<module>\u001b[0;34m\u001b[0m\n\u001b[1;32m     52\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mprompts\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mPrompt\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mPromptManager\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m     53\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mresources\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mFunctionResource\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mResource\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mResourceManager\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m---> 54\u001b[0;31m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mtools\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mTool\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mToolManager\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m     55\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mutilities\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mcontext_injection\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mfind_context_parameter\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m     56\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mutilities\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mlogging\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mconfigure_logging\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mget_logger\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/mcp/server/fastmcp/tools/__init__.py\u001b[0m in \u001b[0;36m<module>\u001b[0;34m\u001b[0m\n\u001b[1;32m      1\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0;34m.\u001b[0m\u001b[0mbase\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mTool\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m----> 2\u001b[0;31m \u001b[0;32mfrom\u001b[0m \u001b[0;34m.\u001b[0m\u001b[0mtool_manager\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mToolManager\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m      3\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      4\u001b[0m \u001b[0m__all__\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0;34m[\u001b[0m\u001b[0;34m\"Tool\"\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0;34m\"ToolManager\"\u001b[0m\u001b[0;34m]\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;32m/usr/local/lib/python3.13/dist-packages/mcp/server/fastmcp/tools/tool_manager.py\u001b[0m in \u001b[0;36m<module>\u001b[0;34m\u001b[0m\n\u001b[1;32m      7\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mtools\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mbase\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mTool\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m      8\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mserver\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfastmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mutilities\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mlogging\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mget_logger\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0;32m----> 9\u001b[0;31m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mshared\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mcontext\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mLifespanContextT\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mRequestT\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[0m\u001b[1;32m     10\u001b[0m \u001b[0;32mfrom\u001b[0m \u001b[0mmcp\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mtypes\u001b[0m \u001b[0;32mimport\u001b[0m \u001b[0mIcon\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0mToolAnnotations\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m\n\u001b[1;32m     11\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m\n",
+            "\u001b[0;31mImportError\u001b[0m: cannot import name 'LifespanContextT' from 'mcp.shared.context' (/usr/local/lib/python3.13/dist-packages/mcp/shared/context.py)",
+            "",
+            "\u001b[0;31m---------------------------------------------------------------------------\u001b[0;32m\nNOTE: If your import is failing due to a missing package, you can\nmanually install dependencies using either !pip or !apt.\n\nTo view examples of installing some common dependencies, click the\n\"Open Examples\" button below.\n\u001b[0;31m---------------------------------------------------------------------------\u001b[0m\n"
+          ],
+          "errorDetails": {
+            "actions": [
+              {
+                "action": "open_url",
+                "actionText": "Open Examples",
+                "url": "/notebooks/snippets/importing_libraries.ipynb"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from mcp.server.fastmcp import FastMCP\n",
+        "\n",
+        "print(\"FastMCP imported successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "IZdt2uCTFVc7",
+        "outputId": "75b4e47b-654c-41b1-cac0-8aebafced2c8"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "FastMCP imported successfully!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from mcp_server import mcp_server\n",
+        "\n",
+        "print(\"MCP server imported successfully!\")\n",
+        "print(\"MCP tools are ready!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "JdJSynqGFb0A",
+        "outputId": "a0768129-1b79-4321-900c-c44525b64bd6"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "MCP server imported successfully!\n",
+            "MCP tools are ready!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import subprocess\n",
+        "import sys\n",
+        "import time\n",
+        "\n",
+        "server_process = subprocess.Popen(\n",
+        "    [sys.executable, \"mcp_server.py\"],\n",
+        "    stdout=subprocess.PIPE,\n",
+        "    stderr=subprocess.PIPE,\n",
+        "    text=True\n",
+        ")\n",
+        "\n",
+        "time.sleep(5)\n",
+        "\n",
+        "if server_process.poll() is None:\n",
+        "    print(\"MCP HTTP server is running!\")\n",
+        "else:\n",
+        "    print(\"MCP server failed to start:\")\n",
+        "    print(server_process.stderr.read())"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "qDVLhwOUFikO",
+        "outputId": "5ce50575-77ec-4d1b-9635-b74d210bc158"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "MCP HTTP server is running!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import asyncio\n",
+        "from mcp import ClientSession\n",
+        "from mcp.client.streamable_http import streamablehttp_client\n",
+        "\n",
+        "async def test_mcp_connection():\n",
+        "\n",
+        "    async with streamablehttp_client(\n",
+        "        \"http://127.0.0.1:8000/mcp\"\n",
+        "    ) as (read_stream, write_stream, _):\n",
+        "\n",
+        "        async with ClientSession(\n",
+        "            read_stream, write_stream\n",
+        "        ) as session:\n",
+        "\n",
+        "            await session.initialize()\n",
+        "\n",
+        "            tools = await session.list_tools()\n",
+        "\n",
+        "            print(\"Available MCP Tools:\")\n",
+        "            for tool in tools.tools:\n",
+        "                print(\"-\", tool.name)\n",
+        "\n",
+        "            result = await session.call_tool(\n",
+        "                \"search_records\",\n",
+        "                {\"keyword\": \"employee\"}\n",
+        "            )\n",
+        "\n",
+        "            print(\"\\nSearch Result:\")\n",
+        "            print(result.content[0].text)\n",
+        "\n",
+        "await test_mcp_connection()"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "ZC14-q60FtVi",
+        "outputId": "66ba730a-340b-4b6d-ee43-bc6d5a05c704"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Available MCP Tools:\n",
+            "- search_records\n",
+            "- calculate_total\n",
+            "\n",
+            "Search Result:\n",
+            "['Employee onboarding document']\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "async def test_calculate_tool():\n",
+        "\n",
+        "    async with streamablehttp_client(\n",
+        "        \"http://127.0.0.1:8000/mcp\"\n",
+        "    ) as (read_stream, write_stream, _):\n",
+        "\n",
+        "        async with ClientSession(\n",
+        "            read_stream, write_stream\n",
+        "        ) as session:\n",
+        "\n",
+        "            await session.initialize()\n",
+        "\n",
+        "            result = await session.call_tool(\n",
+        "                \"calculate_total\",\n",
+        "                {\n",
+        "                    \"amount\": 250,\n",
+        "                    \"quantity\": 4\n",
+        "                }\n",
+        "            )\n",
+        "\n",
+        "            print(\"Calculation Result:\")\n",
+        "            print(result.content[0].text)\n",
+        "\n",
+        "await test_calculate_tool()"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "Yd1YUEg6F0Yb",
+        "outputId": "f7d8da78-572f-4809-deff-1f70a2c4d47b"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Calculation Result:\n",
+            "1000.0\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from typing import TypedDict\n",
+        "from langgraph.graph import StateGraph, START, END\n",
+        "from mcp import ClientSession\n",
+        "from mcp.client.streamable_http import streamablehttp_client\n",
+        "\n",
+        "class EnterpriseState(TypedDict):\n",
+        "    task: str\n",
+        "    result: str\n",
+        "\n",
+        "async def execute_enterprise_task(state: EnterpriseState):\n",
+        "\n",
+        "    async with streamablehttp_client(\n",
+        "        \"http://127.0.0.1:8000/mcp\"\n",
+        "    ) as (read_stream, write_stream, _):\n",
+        "\n",
+        "        async with ClientSession(\n",
+        "            read_stream, write_stream\n",
+        "        ) as session:\n",
+        "\n",
+        "            await session.initialize()\n",
+        "\n",
+        "            task = state[\"task\"].lower()\n",
+        "\n",
+        "            if \"calculate\" in task:\n",
+        "                response = await session.call_tool(\n",
+        "                    \"calculate_total\",\n",
+        "                    {\"amount\": 250, \"quantity\": 4}\n",
+        "                )\n",
+        "            else:\n",
+        "                response = await session.call_tool(\n",
+        "                    \"search_records\",\n",
+        "                    {\"keyword\": \"employee\"}\n",
+        "                )\n",
+        "\n",
+        "            return {\n",
+        "                \"result\": response.content[0].text\n",
+        "            }\n",
+        "\n",
+        "builder = StateGraph(EnterpriseState)\n",
+        "\n",
+        "builder.add_node(\"mcp_agent\", execute_enterprise_task)\n",
+        "\n",
+        "builder.add_edge(START, \"mcp_agent\")\n",
+        "builder.add_edge(\"mcp_agent\", END)\n",
+        "\n",
+        "enterprise_agent = builder.compile()\n",
+        "\n",
+        "result = await enterprise_agent.ainvoke({\n",
+        "    \"task\": \"Calculate enterprise total\",\n",
+        "    \"result\": \"\"\n",
+        "})\n",
+        "\n",
+        "print(\"LangGraph + MCP Integration Result:\")\n",
+        "print(result[\"result\"])"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "eamgDP6kF8Hc",
+        "outputId": "21c64e53-cc2f-4476-fda9-c02815d2a964"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "LangGraph + MCP Integration Result:\n",
+            "1000.0\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import asyncio\n",
+        "from mcp import ClientSession\n",
+        "from mcp.client.streamable_http import streamablehttp_client\n",
+        "\n",
+        "async def call_mcp_tool(tool_name, arguments, retries=3):\n",
+        "\n",
+        "    for attempt in range(1, retries + 1):\n",
+        "\n",
+        "        try:\n",
+        "            async with streamablehttp_client(\n",
+        "                \"http://127.0.0.1:8000/mcp\"\n",
+        "            ) as (read_stream, write_stream, _):\n",
+        "\n",
+        "                async with ClientSession(\n",
+        "                    read_stream, write_stream\n",
+        "                ) as session:\n",
+        "\n",
+        "                    await session.initialize()\n",
+        "\n",
+        "                    result = await session.call_tool(\n",
+        "                        tool_name,\n",
+        "                        arguments\n",
+        "                    )\n",
+        "\n",
+        "                    if result.isError:\n",
+        "                        raise RuntimeError(\n",
+        "                            result.content[0].text\n",
+        "                        )\n",
+        "\n",
+        "                    return result.content[0].text\n",
+        "\n",
+        "        except Exception as error:\n",
+        "\n",
+        "            print(f\"Attempt {attempt} failed: {error}\")\n",
+        "\n",
+        "            if attempt == retries:\n",
+        "                return \"Tool execution failed after retries.\"\n",
+        "\n",
+        "            await asyncio.sleep(1)\n",
+        "\n",
+        "\n",
+        "result = await call_mcp_tool(\n",
+        "    \"calculate_total\",\n",
+        "    {\"amount\": 250, \"quantity\": 4}\n",
+        ")\n",
+        "\n",
+        "print(\"Final Result:\", result)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "aqIGMH_8GEO4",
+        "outputId": "f9d9314c-1108-44ab-a5ed-85a047f015af"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Final Result: 1000.0\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "%%writefile test_agentic_workflow.py\n",
+        "\n",
+        "import asyncio\n",
+        "from mcp import ClientSession\n",
+        "from mcp.client.streamable_http import streamablehttp_client\n",
+        "\n",
+        "async def run_tool(tool_name, arguments):\n",
+        "\n",
+        "    async with streamablehttp_client(\n",
+        "        \"http://127.0.0.1:8000/mcp\"\n",
+        "    ) as (read_stream, write_stream, _):\n",
+        "\n",
+        "        async with ClientSession(\n",
+        "            read_stream, write_stream\n",
+        "        ) as session:\n",
+        "\n",
+        "            await session.initialize()\n",
+        "\n",
+        "            return await session.call_tool(\n",
+        "                tool_name, arguments\n",
+        "            )\n",
+        "\n",
+        "def test_search_records():\n",
+        "\n",
+        "    result = asyncio.run(\n",
+        "        run_tool(\"search_records\", {\"keyword\": \"employee\"})\n",
+        "    )\n",
+        "\n",
+        "    assert not result.isError\n",
+        "    assert \"Employee onboarding document\" in result.content[0].text\n",
+        "\n",
+        "def test_calculate_total():\n",
+        "\n",
+        "    result = asyncio.run(\n",
+        "        run_tool(\n",
+        "            \"calculate_total\",\n",
+        "            {\"amount\": 250, \"quantity\": 4}\n",
+        "        )\n",
+        "    )\n",
+        "\n",
+        "    assert not result.isError\n",
+        "    assert \"1000.0\" in result.content[0].text"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "vAbnjt-1GNp_",
+        "outputId": "a1411a5e-e815-4de3-b7ad-edd7d54f3fe1"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Writing test_agentic_workflow.py\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "!pytest -v test_agentic_workflow.py"
+      ],
+      "metadata": {
+        "id": "t0X_NU6TGWLC",
+        "outputId": "f5c6ced8-c9c2-437a-9e6b-d5f00a698bc0",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        }
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "\u001b[1m============================= test session starts ==============================\u001b[0m\n",
+            "platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3\n",
+            "cachedir: .pytest_cache\n",
+            "rootdir: /content\n",
+            "plugins: anyio-4.16.0, platformdirs-4.14.9, langsmith-0.16.6, typeguard-4.6.1\n",
+            "collected 2 items                                                              \u001b[0m\n",
+            "\n",
+            "test_agentic_workflow.py::test_search_records \u001b[32mPASSED\u001b[0m\u001b[32m                     [ 50%]\u001b[0m\n",
+            "test_agentic_workflow.py::test_calculate_total \u001b[32mPASSED\u001b[0m\u001b[32m                    [100%]\u001b[0m\n",
+            "\n",
+            "\u001b[32m============================== \u001b[32m\u001b[1m2 passed\u001b[0m\u001b[32m in 3.22s\u001b[0m\u001b[32m ===============================\u001b[0m\n"
+          ]
+        }
+      ]
+    }
+  ]
+}
