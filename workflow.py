@@ -15,20 +15,31 @@ class AgentState(TypedDict):
     result: str
 
 
-async def call_mcp_tool(tool_name: str, arguments: dict, retries: int = 3):
+async def call_mcp_tool(
+    tool_name: str,
+    arguments: dict,
+    retries: int = 3
+):
     for attempt in range(1, retries + 1):
         try:
-            async with streamablehttp_client(MCP_SERVER_URL) as (
-                read_stream,
-                write_stream,
-                _
-            ):
-                async with ClientSession(read_stream, write_stream) as session:
+            async with streamablehttp_client(
+                MCP_SERVER_URL
+            ) as (read_stream, write_stream, _):
+
+                async with ClientSession(
+                    read_stream, write_stream
+                ) as session:
+
                     await session.initialize()
-                    response = await session.call_tool(tool_name, arguments)
+
+                    response = await session.call_tool(
+                        tool_name, arguments
+                    )
 
                     if response.isError:
-                        raise RuntimeError(response.content[0].text)
+                        raise RuntimeError(
+                            response.content[0].text
+                        )
 
                     return response.content[0].text
 
@@ -42,14 +53,19 @@ async def call_mcp_tool(tool_name: str, arguments: dict, retries: int = 3):
 def classify_request(state: AgentState) -> AgentState:
     message = state["message"].lower()
 
+    # Check specific requests before general keywords
     if "calculate" in message or "total" in message:
         category = "calculation"
-    elif "search" in message or "employee" in message:
-        category = "search"
-    elif "data" in message or "report" in message:
-        category = "data"
+
     elif "document" in message or "file" in message:
         category = "document"
+
+    elif "search" in message or "employee" in message:
+        category = "search"
+
+    elif "data" in message or "report" in message:
+        category = "data"
+
     else:
         category = "general"
 
@@ -66,7 +82,12 @@ async def execute_mcp_tool(state: AgentState) -> AgentState:
         )
 
     elif state["category"] == "search":
-        keyword = "employee" if "employee" in message else "onboarding"
+        keyword = (
+            "employee"
+            if "employee" in message
+            else "onboarding"
+        )
+
         result = await call_mcp_tool(
             "search_records",
             {"keyword": keyword}
@@ -81,7 +102,9 @@ async def execute_mcp_tool(state: AgentState) -> AgentState:
 def process_other_request(state: AgentState) -> AgentState:
     return {
         **state,
-        "result": f"{state['category'].capitalize()} workflow selected"
+        "result": (
+            f"{state['category'].capitalize()} workflow selected"
+        )
     }
 
 
